@@ -1,0 +1,12 @@
+[package]
+name = "scratchetti"
+version = "0.1.0"
+edition = "2024"
+description = "A Luau scratchpad, built on Wingine, whose scripts can extend its own interface"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+log = "0.4.34"
+# The engine, and its editor's script screen, output panel, file tree and look.
+wingine = { path = "../wingine" }
+wingine-editor = { path = "../wingine/crates/wingine-editor" }

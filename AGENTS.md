@@ -38,6 +38,8 @@ cargo fmt
 ```
 
 Before finishing a change, run `cargo fmt`, `cargo clippy --all-targets` and `cargo test`.
+`yio.md` has the same commands as tasks for the `yio` runner: `yio check` runs all three, and
+`yio` lists the rest.
 
 - **Headless tests:** `tests/app.rs` needs a wgpu adapter.
 - **luau-lsp:** `tests/types.rs` needs `luau-lsp` on `PATH`, or `WINGINE_LUAU_LSP` pointing at it.

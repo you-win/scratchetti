@@ -30,7 +30,7 @@ const LUAURC: &str = r#"{ "aliases": { "scratchetti": "./.scratchetti/scratchett
 
 /// How deep into the scratchpad's folders its Luau files are looked for, as deep as the file
 /// tree looks.
-const MAX_DEPTH: usize = 8;
+pub const MAX_DEPTH: usize = 8;
 
 /// The scripts a new scratchpad starts with, by name.
 pub const EXAMPLES: [(&str, &str); 5] = [

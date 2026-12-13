@@ -52,11 +52,44 @@ changes. The extensions running when Scratchetti closes start again the next tim
 Scenes are drawn with scratchetti's `gfx` object (`clear`, `fill_rect`, `line`, `fill_circle`,
 `text`, …). Wingine's own `wg.graphics` isn't available inside extensions.
 
+## The Assistant
+
+The Assistant is a local language model that works on your scripts beside you, in a panel on
+the right. Show it with **Assistant** in the status bar, or from the View menu. Ask it for a
+change, or for a new script. It reads and edits the scratchpad's files, and runs scripts to
+check its work, until it's done what you asked:
+
+- **Files you have open:** its edits go into the editor as unsaved changes, beside yours. Your
+  own unsaved changes and your cursor stay where they are.
+- **Other files:** its edits go to disk, and extensions running from them load again.
+- **Running scripts:** it saves a script before running it, as **▶ Run** does, unsaved changes
+  of yours to that script included.
+- **Undo:** each edit is listed in the conversation with an **Undo** button. Hover over the edit
+  to see what it changed, or click it to open the file. The model is told when you undo
+  something.
+
+It needs a server with an OpenAI-style chat API that supports tool calls, such as llama.cpp's
+`llama-server` run with `--jinja`:
+
+```sh
+llama-server -m model.gguf -c 32768 --jinja
+```
+
+Scratchetti looks for it at `http://127.0.0.1:8080`, or at `$SCRATCHETTI_LLM_URL`. **Server**
+in the panel sets another address, which the scratchpad remembers in
+`.scratchetti/assistant.json`. LM Studio, Ollama and vLLM have the same API.
+
 ## Development
 
 ```sh
 cargo test     # unit tests, headless tests of the whole app, and a luau-lsp type check
 cargo clippy --all-targets
+```
+
+The Assistant's tests use a fake model server, so they need no model. To try a real one:
+
+```sh
+SCRATCHETTI_LLM_URL=http://127.0.0.1:8080 cargo test --test local_model -- --ignored --nocapture
 ```
 
 With [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp) on `PATH`, the editor shows type

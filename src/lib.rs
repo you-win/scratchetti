@@ -3,6 +3,7 @@
 //! made of, for tests.
 
 pub mod app;
+pub mod assistant;
 pub mod host;
 pub mod workspace;
 

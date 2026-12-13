@@ -7,6 +7,8 @@ license = "MIT OR Apache-2.0"
 
 [dependencies]
 log = "0.4.34"
+serde_json = "1.0.157"
+ureq = { version = "3.6.0", default-features = false }
 # The engine, and its editor's script screen, output panel, file tree and look.
 wingine = { path = "../wingine" }
 wingine-editor = { path = "../wingine/crates/wingine-editor" }

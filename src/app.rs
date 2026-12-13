@@ -3,8 +3,9 @@
 //! Script screen and Output panel; and around them, whatever the extensions running add.
 //!
 //! The menu bar holds Run and Stop for the script shown, then the controls extensions add to the
-//! toolbar. Extensions' panels take the edges of what's left once the files and Output have
-//! theirs, and their dialogs show over everything.
+//! toolbar. The Assistant, a local model working on the scripts too, takes the right edge when
+//! it's shown. Extensions' panels take the edges of what's left once the files, Output and the
+//! Assistant have theirs, and their dialogs show over everything.
 
 use std::path::PathBuf;
 
@@ -25,7 +26,11 @@ use wingine_editor::{
     theme,
 };
 
-use crate::{host::Host, workspace};
+use crate::{
+    assistant::{Assistant, tools::Workspace},
+    host::Host,
+    workspace,
+};
 
 const RUN: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::Enter);
 const RUN_F5: KeyboardShortcut = KeyboardShortcut::new(Modifiers::NONE, Key::F5);
@@ -35,14 +40,17 @@ const SAVE: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::S)
 const WELCOME: &str = "welcome.luau";
 
 pub struct App {
+    folder: PathBuf,
     project: Project,
     files: FileSystem,
     scripts: ScriptEditor,
     output: Output,
     host: Host,
+    assistant: Assistant,
     watcher: Watcher,
     themed: bool,
     output_open: bool,
+    assistant_open: bool,
     /// The script, by its index among those open, asked to close with unsaved changes, while
     /// asking whether to save them.
     closing_script: Option<usize>,
@@ -93,7 +101,9 @@ impl App {
             output.push(Level::Error, err);
         }
         Ok(Self {
-            watcher: project::watch(folder, ctx.waker()),
+            watcher: project::watch(folder.clone(), ctx.waker()),
+            assistant: Assistant::new(&folder),
+            folder,
             project,
             files: FileSystem::default(),
             scripts,
@@ -101,6 +111,7 @@ impl App {
             host,
             themed: false,
             output_open: true,
+            assistant_open: false,
             closing_script: None,
             quitting: false,
         })
@@ -124,6 +135,32 @@ impl App {
 
     pub fn scripts_mut(&mut self) -> &mut ScriptEditor {
         &mut self.scripts
+    }
+
+    pub fn assistant(&self) -> &Assistant {
+        &self.assistant
+    }
+
+    pub fn assistant_mut(&mut self) -> &mut Assistant {
+        &mut self.assistant
+    }
+
+    /// Shows or hides the Assistant.
+    pub fn show_assistant(&mut self, shown: bool) {
+        self.assistant_open = shown;
+    }
+
+    /// Asks the Assistant `text`, as typing it in its panel does.
+    pub fn ask_assistant(&mut self, ctx: &Context, text: &str) {
+        let mut workspace = Workspace {
+            ctx,
+            folder: &self.folder,
+            scripts: &mut self.scripts,
+            project: &mut self.project,
+            host: &mut self.host,
+            output: &mut self.output,
+        };
+        self.assistant.ask(text, &mut workspace);
     }
 
     /// Opens the script at `path` in the scratchpad in the editor.
@@ -222,6 +259,7 @@ impl App {
             });
             ui.menu_button("View", |ui| {
                 ui.checkbox(&mut self.output_open, "Output");
+                ui.checkbox(&mut self.assistant_open, "Assistant");
                 let panels = self.host.panels();
                 if !panels.is_empty() {
                     ui.separator();
@@ -491,6 +529,15 @@ impl Game for App {
                 if label.on_hover_text("Show or hide Output").clicked() {
                     self.output_open = !self.output_open;
                 }
+                let label = ui.selectable_label(self.assistant_open, "Assistant");
+                if label
+                    .on_hover_text(
+                        "Show or hide the Assistant, a local model that works on your scripts",
+                    )
+                    .clicked()
+                {
+                    self.assistant_open = !self.assistant_open;
+                }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let running = self.host.extensions().len();
                     let failed = self
@@ -516,6 +563,25 @@ impl Game for App {
                 self.output.ui(ui);
                 ui.expand_to_include_rect(ui.max_rect());
             });
+
+        {
+            let mut workspace = Workspace {
+                ctx,
+                folder: &self.folder,
+                scripts: &mut self.scripts,
+                project: &mut self.project,
+                host: &mut self.host,
+                output: &mut self.output,
+            };
+            // Its replies come in whether it's shown or not.
+            self.assistant.update(&mut workspace);
+            if self.assistant_open {
+                egui::Panel::right("assistant")
+                    .resizable(true)
+                    .default_size(380.0)
+                    .show(ui, |ui| self.assistant.ui(ui, &mut workspace));
+            }
+        }
 
         self.host.panels_ui(ui);
 
